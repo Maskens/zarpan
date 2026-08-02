@@ -116,7 +116,6 @@ pub const Board = struct {
         buffer: *std.ArrayList(Card)
     ) !void {
         for(&self.stacks) |*stack| {
-            // Todo: Check all stacks for selected cards, hardcoded to 3
             const buffer_mut = buffer;
             try stack.get_selected_cards(mouse_position, alloc, buffer_mut);
 
