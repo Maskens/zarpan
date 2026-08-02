@@ -24,17 +24,10 @@ pub const Stack = struct {
         var new_card = card;
         new_card.rect_world = .{
             .x = self.position.x,
-            .y = self.position.y + (index * 30),
-            .width = global.CARD_WIDTH * global.CARD_SCALE_FACTOR,
-            .height = global.CARD_HEIGHT * global.CARD_SCALE_FACTOR
+            .y = self.position.y + (index * global.CARD_STACK_OFFSET),
+            .width = global.CARD_WIDTH,
+            .height = global.CARD_HEIGHT
         };
-
-        // if (self.cards.items.len > 0) {
-        //     self.cards.items[self.cards.items.len - 1].hidden = true;
-        //     self.cards.items[self.cards.items.len - 1].can_move = false;
-        //     new_card.hidden = false;
-        //     new_card.can_move = true;
-        // }
 
         try self.cards.append(alloc, new_card);
     }

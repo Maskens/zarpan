@@ -29,6 +29,8 @@ pub const Card = struct {
                 0.0, 
                 .white
             );
+            const card_border_thickness = global.CARD_WIDTH * 0.01;
+            rl.drawRectangleLinesEx(self.rect_world, card_border_thickness, .black);
         } else {
             rl.drawRectangleRec(self.rect_world, .blue);
             rl.drawRectangleLinesEx(self.rect_world, 5, .white);
@@ -42,11 +44,23 @@ pub const Card = struct {
         }
     }
 
-    pub fn isClicked(self: *Card, clicked_pos: rl.Vector2) bool {
-        // if (!self.can_move) {
-        //     return false;
-        // }
+    pub fn draw2(self: *Card, pos: rl.Vector2) void {
+        if (!self.hidden) {
+            const card_rect: rl.Rectangle = .{ .x = pos.x, .y = pos.y, .width = global.CARD_WIDTH, .height = global.CARD_HEIGHT };
+            rl.drawTexturePro(
+                self.sprite_sheet.*, 
+                self.texture_offset, 
+                card_rect,
+                .{ .x = 0, .y = 0}, 
+                0.0, 
+                .white
+            );
+            const card_border_thickness = global.CARD_WIDTH * 0.01;
+            rl.drawRectangleLinesEx(card_rect, card_border_thickness, .black);
+        }     
+    }
 
+    pub fn isClicked(self: *Card, clicked_pos: rl.Vector2) bool {
         const left: f32 = self.rect_world.x;
         const top: f32 = self.rect_world.y;
         const bottom = top + self.rect_world.height;
@@ -67,17 +81,17 @@ pub fn setup_cards(cards: *std.ArrayList(Card), gpa: std.mem.Allocator, cards_sp
         const i_float = @as(f32, @floatFromInt(i));
         const x_index: f32 = @mod(i_float, global.SPRITE_SHEET_WIDTH);
         
-        const x_coord = x_index * global.CARD_WIDTH;
+        const x_coord = x_index * global.SPRITE_SHEET_CARD_WIDTH;
         const y_index = @divTrunc(i_float, global.SPRITE_SHEET_WIDTH);
-        const y_coord = y_index * global.CARD_HEIGHT;
+        const y_coord = y_index * global.SPRITE_SHEET_CARD_HEIGHT;
 
         const card: Card = .{
             .sprite_sheet = cards_sprite_sheet,
             .texture_offset = .{ 
                 .x = 0 + x_coord, 
                 .y = 0 + y_coord, 
-                .width = global.CARD_WIDTH, 
-                .height = global.CARD_HEIGHT
+                .width = global.SPRITE_SHEET_CARD_WIDTH, 
+                .height = global.SPRITE_SHEET_CARD_HEIGHT
             },
             .type = getCardType(@as(i32, @trunc(y_index))),
             .value = @as(i32, @trunc(x_index + 1)),
@@ -99,21 +113,4 @@ fn getCardType(y_index: i32) Card.CardType {
         3 => Card.CardType.spades,
         else => Card.CardType.clubs
     };
-}
-
-pub fn init_positions(cards: std.ArrayList(Card)) void {
-
-    // Calculate initial card positions
-    for (cards.items, 0..) |_, i| {
-
-        const float_i = @as(f32, @floatFromInt(i));
-
-        const newX = 0.0 + @mod(float_i, global.SPRITE_SHEET_WIDTH) * global.CARD_WIDTH * global.CARD_SCALE_FACTOR;
-        const newY = 0.0 + @divTrunc(float_i, global.SPRITE_SHEET_WIDTH) * global.CARD_HEIGHT * global.CARD_SCALE_FACTOR;
-
-        cards.items[i].position = .{ 
-            .x = newX, 
-            .y = newY
-        };
-    }
 }

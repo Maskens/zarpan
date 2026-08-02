@@ -13,13 +13,13 @@ const DRAG_STATE = enum {
 
 var drag_state = DRAG_STATE.noop;
 
+const stack_offset = global.CARD_WIDTH * 0.1;
+var mouse_offset: rl.Vector2 = undefined;
+
 pub const Board = struct {
     stacks: [7]Stack = undefined,
     selected_cards: std.ArrayList(Card),
 
-    // Implement drag and drop
-    // Move a card between stacks
-    // Draw stacks
     pub fn init(alloc: std.mem.Allocator, cards: std.ArrayList(Card)) !Board {
         // Fill stacks with cards
         var cards_mut = cards;
@@ -30,7 +30,7 @@ pub const Board = struct {
             const i_index: f32 = @as(f32, @floatFromInt(i));
 
             stacks[i] = try Stack.init(alloc, 
-                .{ .x = 10 + i_index * ((global.CARD_WIDTH * global.CARD_SCALE_FACTOR + 15)), .y = 10 
+                .{ .x = 10 + i_index * ((global.CARD_WIDTH + stack_offset)), .y = 10 
                 }
             );
 
@@ -63,30 +63,65 @@ pub const Board = struct {
         for (0..7) |i| {
             self.stacks[i].draw();
         }
+
+        for (self.selected_cards.items) |*card| {
+            card.draw();
+        }
     }
 
-    // Get cards from a stack
+    // Rename this method 
     pub fn get_selected_cards(self: *Board, alloc: std.mem.Allocator) !void {
         switch (drag_state) {
             .noop => {
-
                 self.selected_cards.clearAndFree(alloc); //Remove any earlier selected cards
 
                 if (rl.isMouseButtonDown(rl.MouseButton.left)) {
                     const mouse_position = rl.getMousePosition();
 
-                    // Todo: Check all stacks for selected cards
-                    try self.stacks[0].get_selected_cards(mouse_position, alloc, &self.selected_cards);
+                    try self.get_cards_from_stack(mouse_position, alloc, &self.selected_cards);
 
                     Log.log("Selected cards %d", .{self.selected_cards.items.len});
                     for (self.selected_cards.items) |card| {
                         Log.log("Foo %d", .{card.value});
                     }
-                    drag_state = .drag;
+
+                    if (self.selected_cards.items.len > 0) {
+                        mouse_offset.x = mouse_position.x - self.selected_cards.items[0].rect_world.x;
+                        mouse_offset.y = mouse_position.y - self.selected_cards.items[0].rect_world.y;
+                        drag_state = .drag;
+                    }
+
                 }
             },
             .drag => {
-                // NOOP
+                if (rl.isMouseButtonReleased(rl.MouseButton.left)) {
+                    drag_state = DRAG_STATE.noop;
+                }
+
+                const mouse_position = rl.getMousePosition();
+                for (self.selected_cards.items, 0..) |*card, i| {
+                    const index = @as(f32, @floatFromInt(i));
+
+                    card.rect_world.x = mouse_position.x - mouse_offset.x;
+                    card.rect_world.y = mouse_position.y - mouse_offset.y + (index * global.CARD_STACK_OFFSET);
+                }
+            }
+        }
+    }
+
+    fn get_cards_from_stack(
+        self: *Board, 
+        mouse_position: rl.Vector2, 
+        alloc: std.mem.Allocator, 
+        buffer: *std.ArrayList(Card)
+    ) !void {
+        for(&self.stacks) |*stack| {
+            // Todo: Check all stacks for selected cards, hardcoded to 3
+            const buffer_mut = buffer;
+            try stack.get_selected_cards(mouse_position, alloc, buffer_mut);
+
+            if (buffer.items.len > 0) {
+                break;
             }
         }
     }
