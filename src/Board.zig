@@ -15,6 +15,7 @@ var drag_state = DRAG_STATE.noop;
 
 const stack_offset = global.CARD_WIDTH * 0.1;
 var mouse_offset: rl.Vector2 = undefined;
+var original_stack: ?*Stack = null;
 
 pub const Board = struct {
     stacks: [7]Stack = undefined,
@@ -78,7 +79,11 @@ pub const Board = struct {
                 if (rl.isMouseButtonDown(rl.MouseButton.left)) {
                     const mouse_position = rl.getMousePosition();
 
-                    try self.get_cards_from_stack(mouse_position, alloc, &self.selected_cards);
+                    original_stack = self.get_cards_from_stack(mouse_position, alloc, &self.selected_cards);
+
+                    if (original_stack != null) {
+                        Log.log("Original stack %f", .{original_stack.?.position.x});
+                    }
 
                     Log.log("Selected cards %d", .{self.selected_cards.items.len});
                     for (self.selected_cards.items) |card| {
@@ -95,6 +100,9 @@ pub const Board = struct {
             },
             .drag => {
                 if (rl.isMouseButtonReleased(rl.MouseButton.left)) {
+                    // Check if mouse is hoovering over any stack, then drop the cards there
+                    // Otherwise put them back on the original stack
+                    try original_stack.?.add_cards(self.selected_cards, alloc);
                     drag_state = DRAG_STATE.noop;
                 }
 
@@ -114,14 +122,20 @@ pub const Board = struct {
         mouse_position: rl.Vector2, 
         alloc: std.mem.Allocator, 
         buffer: *std.ArrayList(Card)
-    ) !void {
+    ) ?*Stack {
+
         for(&self.stacks) |*stack| {
-            const buffer_mut = buffer;
-            try stack.get_selected_cards(mouse_position, alloc, buffer_mut);
+            stack.get_selected_cards(mouse_position, alloc, buffer) catch {
+                Log.log("Fail!", .{});
+                return null;
+            };
 
             if (buffer.items.len > 0) {
-                break;
+                Log.log("Buffer length!", .{});
+                return stack;
             }
         }
+
+        return null;
     }
 };

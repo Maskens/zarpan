@@ -32,6 +32,12 @@ pub const Stack = struct {
         try self.cards.append(alloc, new_card);
     }
 
+    pub fn add_cards(self: *Stack, cards: std.ArrayList(Card), alloc: std.mem.Allocator) !void {
+        for (cards.items) |card| {
+            try self.add_card(card, alloc);
+        }
+    }
+
     pub fn draw(self: *Stack) void {
         for(self.cards.items) |*card| {
             card.draw();
