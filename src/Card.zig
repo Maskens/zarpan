@@ -44,22 +44,6 @@ pub const Card = struct {
         }
     }
 
-    pub fn draw2(self: *Card, pos: rl.Vector2) void {
-        if (!self.hidden) {
-            const card_rect: rl.Rectangle = .{ .x = pos.x, .y = pos.y, .width = global.CARD_WIDTH, .height = global.CARD_HEIGHT };
-            rl.drawTexturePro(
-                self.sprite_sheet.*, 
-                self.texture_offset, 
-                card_rect,
-                .{ .x = 0, .y = 0}, 
-                0.0, 
-                .white
-            );
-            const card_border_thickness = global.CARD_WIDTH * 0.01;
-            rl.drawRectangleLinesEx(card_rect, card_border_thickness, .black);
-        }     
-    }
-
     pub fn isClicked(self: *Card, clicked_pos: rl.Vector2) bool {
         const left: f32 = self.rect_world.x;
         const top: f32 = self.rect_world.y;
